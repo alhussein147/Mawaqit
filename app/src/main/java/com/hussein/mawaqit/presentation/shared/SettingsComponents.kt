@@ -1,6 +1,7 @@
 package com.hussein.mawaqit.presentation.shared
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,7 +57,7 @@ fun SettingSectionHeader(
         text = title.uppercase(),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Black,
+        fontWeight = FontWeight.Medium,
         letterSpacing = 1.2.sp,
         modifier = modifier
             .padding(top = 24.dp, bottom = 12.dp, start = 8.dp, end = 12.dp)
@@ -80,11 +81,11 @@ fun SettingToggleRow(
         color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
+            .padding(vertical = 1.dp)
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
@@ -149,7 +150,7 @@ fun SettingPickerRow(
         color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
+            .padding(vertical = 1.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
@@ -241,7 +242,6 @@ fun SettingPickerRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TafsirSourceSettingRow(
     selectedSourceId: String?,
@@ -501,14 +501,14 @@ fun ExpressiveSheetOptionItem(
     )
 
     Surface(
-        shape = MawaqitTheme.appShapes.large,
+        shape = RoundedCornerShape(animateDpAsState(targetValue = if (isSelected) 24.dp else 16.dp).value),
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 2.dp),
         color = when {
             isSelected -> MaterialTheme.colorScheme.secondaryContainer
             downloadProgress != null -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
+            else -> MaterialTheme.colorScheme.surfaceContainerHigh
         },
         onClick = onClick
     ) {

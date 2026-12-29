@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_screen_background">#000000</color>
+
+    <!-- Prayer widget (Mawaqit M3 dark fallback for API < 31) -->
+    <color name="widget_bg">#FF1C211C</color>
+    <color name="widget_title">#FF9CD49F</color>
+    <color name="widget_text">#FFE0E4DB</color>
+    <color name="widget_progress_bg">#FF424940</color>
+    <color name="widget_progress_fg">#FF9CD49F</color>
 </resources>

@@ -109,10 +109,25 @@
     <string name="personalize_your_experience_before_we_begin">Personalize your experience before we begin.</string>
     <string name="notification_style">Notification Style</string>
 
+    <string name="onboarding_welcome_subtitle">Stay connected to your daily prayers. We\'ll need a couple of quick permissions to get you set up.</string>
     <string name="onboarding_done_page_subtitle">You are all set! May your prayers be accepted and your journey with the Quran be blessed.</string>
     <string name="onboarding_battery_optimization_description">Ensure notifications are not delayed by the system.</string>
     <string name="onboarding_exact_alarm_description">Required for exact prayer times notifications.</string>
     <string name="onboarding_permissions_page_header">Grant these permissions to ensure the app works correctly.</string>
+    <string name="app_theme">App Theme</string>
     <string name="continue_reading">Continue Reading</string>
+
+    <!-- Home -->
+    <string name="location_set_to">Location set to %1$s</string>
+    <string name="unknown_error">Unknown error</string>
+    <string name="prayer_calculation_error">Failed to calculate prayer times.</string>
+    <string name="in_countdown">in %1$s</string>
+    <string name="prayers_completed">%1$d of %2$d prayers completed</string>
+    <string name="find_qiblah_direction">Find Qiblah Direction</string>
+    <string name="location_not_set_title">Location Not Set</string>
+    <string name="location_not_set_description">Mawaqit needs your location to calculate accurate prayer times for your city.</string>
+    <string name="configure_location">Configure Location</string>
+    <string name="ayah_of_the_day">Ayah of the day</string>
+    <string name="ayah_of_the_day_reference">%1$s • Ayah %2$d</string>
 
 </resources>

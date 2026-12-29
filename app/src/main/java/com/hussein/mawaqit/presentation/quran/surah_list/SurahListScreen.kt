@@ -1,5 +1,6 @@
 package com.hussein.mawaqit.presentation.quran.surah_list
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -49,6 +53,7 @@ import com.hussein.mawaqit.infrastructure.services.PlaybackSource
 import com.hussein.mawaqit.presentation.quran.components.SurahMediaPlayerBar
 import com.hussein.mawaqit.presentation.quran.components.SurahReciterPickerSheet
 import com.hussein.mawaqit.presentation.quran.surah_list.components.QuranEmptyState
+import com.hussein.mawaqit.presentation.shared.FastScrollableLayout
 import com.hussein.mawaqit.presentation.shared.LoadingContent
 import com.hussein.mawaqit.presentation.shared.RootScreenWrapper
 import com.hussein.mawaqit.presentation.util.GlobalPlayerViewModel
@@ -58,6 +63,10 @@ import com.hussein.mawaqit.ui.theme.quranFontFamily
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import java.util.UUID
+
+private val LIST_BOTTOM_PADDING = 24.dp
+private val LIST_BOTTOM_PADDING_WITH_PLAYER = 160.dp
+private val PLAYER_BAR_BOTTOM_OFFSET = 80.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -69,7 +78,6 @@ fun SurahListScreen(
     surahListViewModel: SurahListViewModel = koinViewModel(),
     globalPlayerViewModel: GlobalPlayerViewModel = koinInject()
 ) {
-
     val uiState by surahListViewModel.uiState.collectAsStateWithLifecycle()
     val surahStates by globalPlayerViewModel.surahStates.collectAsStateWithLifecycle()
     val selectedReciter by globalPlayerViewModel.selectedReciter.collectAsStateWithLifecycle()
@@ -95,134 +103,78 @@ fun SurahListScreen(
             onDismiss = {
                 showReciterPicker = false
                 surahToDownload = null
-            })
+            }
+        )
     }
-
 
     RootScreenWrapper(
         modifier = Modifier.navigationBarsPadding(),
         topAppBar = {
             if (!uiState.isLoading && uiState.surahs.isNotEmpty()) {
-                LargeTopAppBar(
+                SurahListTopAppBar(
                     scrollBehavior = topAppBarScrollBehavior,
-                    title = {
-                        Text(
-                            stringResource(R.string.alQuran),
-                            fontWeight = FontWeight.Black
-                        )
-                    },
-                    actions = {
-                        IconButton(onClick = onNavigateToBookmarks) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.ic_bookmark),
-                                contentDescription = null
-                            )
-                        }
-                        IconButton(onClick = onNavigateToSearch) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.ic_search),
-                                contentDescription = null
-                            )
-                        }
-                    })
+                    onNavigateToBookmarks = onNavigateToBookmarks,
+                    onNavigateToSearch = onNavigateToSearch
+                )
             }
         },
         content = {
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
-                    uiState.isLoading -> {
-                        LoadingContent(Modifier.fillMaxSize())
-                    }
+                    uiState.isLoading -> LoadingContent(Modifier.fillMaxSize())
 
                     uiState.surahs.isEmpty() -> {
                         QuranEmptyState(
                             syncStatus = uiState.syncStatus,
                             availableTafsirSources = uiState.availableTafsirSources,
                             selectedTafsirSource = uiState.selectedTafsirSource,
-                            onTafsirSourceSelected = { surahListViewModel.selectTafsirSource(it) },
-                            onSyncClick = { surahListViewModel.syncQuranData() },
+                            onTafsirSourceSelected = surahListViewModel::selectTafsirSource,
+                            onSyncClick = surahListViewModel::syncQuranData,
                         )
                     }
 
                     else -> {
-                        val isSurahPlaying = playbackState.source is PlaybackSource.Surah
-                        val bottomPadding = if (isSurahPlaying) 160.dp else 24.dp
-
-                        LazyColumn(
+                        SurahListContent(
+                            surahs = uiState.surahs,
+                            lastRead = uiState.lastRead,
+                            surahStates = surahStates,
+                            isSurahPlaying = playbackState.source is PlaybackSource.Surah,
                             modifier = Modifier
-                                .fillMaxSize()
                                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                                 .then(modifier),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                bottom = bottomPadding
-                            )
-                        ) {
-                            uiState.lastRead?.let { last ->
-                                item(key = "continue_reading") {
-                                    ContinueReadingCard(
-                                        lastRead = last,
-                                        onClick = {
-                                            onSurahSelected(
-                                                last.surahNumber,
-                                                last.ayahNumber
-                                            )
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 8.dp)
+                            onSurahClick = { surahNumber -> onSurahSelected(surahNumber, null) },
+                            onContinueReadingClick = { lastRead ->
+                                onSurahSelected(lastRead.surahNumber, lastRead.ayahNumber)
+                            },
+                            onPlayPauseClick = { surahNumber, itemState ->
+                                when (itemState) {
+                                    SurahItemState.Playing,
+                                    SurahItemState.Paused -> globalPlayerViewModel.togglePlayPause()
+
+                                    SurahItemState.Downloaded -> globalPlayerViewModel.playSurah(
+                                        surahNumber
                                     )
+
+                                    else -> Unit
                                 }
-                            }
-
-                            items(
-                                items = uiState.surahs,
-                                key = { it.number }
-                            ) { surah ->
-                                val itemState =
-                                    surahStates[surah.number] ?: SurahItemState.NotDownloaded
-                                SurahRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    surah = surah,
-                                    itemState = itemState,
-                                    onPlayPause = {
-                                        when (itemState) {
-                                            SurahItemState.Playing,
-                                            SurahItemState.Paused -> globalPlayerViewModel.togglePlayPause()
-
-                                            SurahItemState.Downloaded -> globalPlayerViewModel.playSurah(
-                                                surah.number
-                                            )
-
-                                            else -> Unit
-                                        }
-                                    },
-                                    onDownload = {
-                                        if (playbackState.availableReciters.isNotEmpty()) {
-                                            surahToDownload = surah.number
-                                            showReciterPicker = true
-                                        } else {
-                                            surahListViewModel.syncAudioSources()
-                                        }
-                                    },
-                                    onCancel = { workId ->
-                                        globalPlayerViewModel.cancelDownload(
-                                            workId
-                                        )
-                                    },
-                                    onClick = { onSurahSelected(surah.number, null) },
-                                )
-                            }
-                        }
+                            },
+                            onDownloadClick = { surahNumber ->
+                                if (playbackState.availableReciters.isNotEmpty()) {
+                                    surahToDownload = surahNumber
+                                    showReciterPicker = true
+                                } else {
+                                    surahListViewModel.syncAudioSources()
+                                }
+                            },
+                            onCancelDownload = globalPlayerViewModel::cancelDownload
+                        )
                     }
                 }
 
                 SurahMediaPlayerBar(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 80.dp),
+                        .padding(bottom = PLAYER_BAR_BOTTOM_OFFSET),
                     playbackState = playbackState,
                     selectedReciter = selectedReciter,
                     onPlayPause = globalPlayerViewModel::togglePlayPause,
@@ -230,15 +182,110 @@ fun SurahListScreen(
                     onClose = globalPlayerViewModel::stop,
                     onPrevious = globalPlayerViewModel::playPreviousSurah,
                     onNext = globalPlayerViewModel::playNextSurah,
-                    onClickSurah = { surahNumber ->
-                        onSurahSelected(surahNumber, null)
-                    }
+                    onClickSurah = { surahNumber -> onSurahSelected(surahNumber, null) }
                 )
             }
         }
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SurahListTopAppBar(
+    scrollBehavior: TopAppBarScrollBehavior,
+    onNavigateToBookmarks: () -> Unit,
+    onNavigateToSearch: () -> Unit
+) {
+    LargeTopAppBar(
+        scrollBehavior = scrollBehavior,
+        title = {
+            Text(
+                text = stringResource(R.string.alQuran),
+                fontWeight = FontWeight.Black
+            )
+        },
+        actions = {
+            IconButton(onClick = onNavigateToBookmarks) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_bookmark),
+                    contentDescription = null
+                )
+            }
+            IconButton(onClick = onNavigateToSearch) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_search),
+                    contentDescription = null
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun SurahListContent(
+    surahs: List<Surah>,
+    lastRead: LastRead?,
+    surahStates: Map<Int, SurahItemState>,
+    isSurahPlaying: Boolean,
+    modifier: Modifier = Modifier,
+    onSurahClick: (surahNumber: Int) -> Unit,
+    onContinueReadingClick: (LastRead) -> Unit,
+    onPlayPauseClick: (surahNumber: Int, itemState: SurahItemState) -> Unit,
+    onDownloadClick: (surahNumber: Int) -> Unit,
+    onCancelDownload: (UUID) -> Unit
+) {
+    val bottomPadding = if (isSurahPlaying) LIST_BOTTOM_PADDING_WITH_PLAYER else LIST_BOTTOM_PADDING
+    val lazyListState = rememberLazyListState()
+
+    FastScrollableLayout(
+        lazyListState = lazyListState,
+        indicatorText = { index ->
+            val surahIndex = if (lastRead != null) index - 1 else index
+            surahs.getOrNull(surahIndex)?.let { surah ->
+                "${surah.number}. ${surah.nameTransliterated}"
+            }
+        }
+    ) {
+        LazyColumn(
+            state = lazyListState,
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = bottomPadding
+            )
+        ) {
+            lastRead?.let { last ->
+                item(key = "continue_reading") {
+                    ContinueReadingCard(
+                        lastRead = last,
+                        onClick = { onContinueReadingClick(last) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                    )
+                }
+            }
+
+            items(
+                items = surahs,
+                key = { it.number }
+            ) { surah ->
+                val itemState = surahStates[surah.number] ?: SurahItemState.NotDownloaded
+                SurahRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    surah = surah,
+                    itemState = itemState,
+                    onClick = { onSurahClick(surah.number) },
+                    onPlayPause = { onPlayPauseClick(surah.number, itemState) },
+                    onDownload = { onDownloadClick(surah.number) },
+                    onCancel = onCancelDownload
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SurahRow(
@@ -257,12 +304,10 @@ private fun SurahRow(
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Surah number badge
             Surface(
                 shape = MawaqitTheme.appShapes.small,
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -280,7 +325,6 @@ private fun SurahRow(
 
             Spacer(Modifier.width(16.dp))
 
-            // Names
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -296,7 +340,6 @@ private fun SurahRow(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-
                 Text(
                     text = surah.nameTransliterated,
                     style = MaterialTheme.typography.titleSmall,
@@ -328,21 +371,13 @@ private fun ActionIcon(
     onPlayPause: () -> Unit,
 ) {
     when (itemState) {
-        SurahItemState.NotDownloaded -> {
-            IconButton(
-                onClick = onDownload,
-                modifier = Modifier.background(
-                    MaterialTheme.colorScheme.surfaceVariant,
-                    CircleShape
-                )
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_download),
-                    contentDescription = "Download",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        SurahItemState.NotDownloaded -> SurahActionButton(
+            iconRes = R.drawable.ic_download,
+            contentDescription = "Download",
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = onDownload
+        )
 
         is SurahItemState.Downloading -> {
             Box(contentAlignment = Alignment.Center) {
@@ -367,50 +402,49 @@ private fun ActionIcon(
             }
         }
 
-        SurahItemState.Downloaded -> {
-            IconButton(
-                onClick = onPlayPause,
-                modifier = Modifier.background(
-                    MaterialTheme.colorScheme.primaryContainer,
-                    CircleShape
-                )
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_play),
-                    contentDescription = "Play",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
+        SurahItemState.Downloaded -> SurahActionButton(
+            iconRes = R.drawable.ic_play,
+            contentDescription = "Play",
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            onClick = onPlayPause
+        )
 
-        SurahItemState.Playing -> {
-            IconButton(
-                onClick = onPlayPause,
-                modifier = Modifier.background(MaterialTheme.colorScheme.primary, CircleShape)
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
-                    contentDescription = "Pause",
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-        }
+        SurahItemState.Playing -> SurahActionButton(
+            iconRes = R.drawable.ic_pause,
+            contentDescription = "Pause",
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            onClick = onPlayPause
+        )
 
-        SurahItemState.Paused -> {
-            IconButton(
-                onClick = onPlayPause,
-                modifier = Modifier.background(
-                    MaterialTheme.colorScheme.secondaryContainer,
-                    CircleShape
-                )
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_resume),
-                    contentDescription = "Resume",
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
+        SurahItemState.Paused -> SurahActionButton(
+            iconRes = R.drawable.ic_resume,
+            contentDescription = "Resume",
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            onClick = onPlayPause
+        )
+    }
+}
+
+@Composable
+private fun SurahActionButton(
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.background(containerColor, CircleShape)
+    ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(iconRes),
+            contentDescription = contentDescription,
+            tint = contentColor
+        )
     }
 }
 
@@ -427,8 +461,7 @@ private fun ContinueReadingCard(
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier
-                .padding(20.dp),
+            modifier = Modifier.padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {

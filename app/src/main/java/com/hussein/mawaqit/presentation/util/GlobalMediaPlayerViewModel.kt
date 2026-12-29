@@ -354,6 +354,7 @@ class GlobalPlayerViewModel(
             workManager.getWorkInfosForUniqueWorkFlow(uniqueWorkName).collect { infos ->
                 val info = infos.firstOrNull()
                 when (info?.state) {
+                    WorkInfo.State.ENQUEUED,
                     WorkInfo.State.RUNNING -> updateSurahState(
                         surahNumber,
                         SurahItemState.Downloading(

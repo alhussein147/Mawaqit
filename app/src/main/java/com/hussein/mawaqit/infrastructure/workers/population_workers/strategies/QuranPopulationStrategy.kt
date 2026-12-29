@@ -23,12 +23,14 @@ class QuranPopulationStrategy(
 
     override suspend fun execute(onProgress: suspend (Float) -> Unit) {
         try {
+            onProgress(0.05f)
             Log.d(TAG, "Fetching Quran from remote API: ${ApiEndpoints.Assets.QURAN_URL}")
             val surahsDto: List<QuranSurahDto> = RemoteService.getClient().get(ApiEndpoints.Assets.QURAN_URL).body()
+            onProgress(0.3f)
 
             val surahs = mutableListOf<SurahEntity>()
             val ayahs = mutableListOf<AyahEntity>()
-            var lastProgress = -1f
+            var lastProgress = 0.3f
 
             surahsDto.forEachIndexed { index, surahDto ->
                 surahs.add(
@@ -52,8 +54,8 @@ class QuranPopulationStrategy(
                     )
                 }
 
-                val progress = (index + 1) / 114f
-                if (progress - lastProgress >= 0.05f || index == 113) {
+                val progress = 0.3f + 0.7f * ((index + 1) / 114f)
+                if (progress - lastProgress >= 0.02f || index == 113) {
                     lastProgress = progress
                     onProgress(progress)
                 }

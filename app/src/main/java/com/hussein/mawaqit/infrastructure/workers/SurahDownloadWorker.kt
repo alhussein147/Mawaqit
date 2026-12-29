@@ -26,6 +26,7 @@ class SurahDownloadWorker(
         const val KEY_RECITER_ID = "reciter_id"
         const val KEY_PROGRESS = "progress"
         const val KEY_FILE_PATH = "file_path"
+        const val KEY_ERROR = "error"
 
         fun inputData(surahNumber: Int, reciterId: Long): Data = workDataOf(
             KEY_SURAH_NUMBER to surahNumber,
@@ -37,10 +38,12 @@ class SurahDownloadWorker(
         val surahNumber = inputData.getInt(KEY_SURAH_NUMBER, -1)
         val reciterId = inputData.getLong(KEY_RECITER_ID, -1L)
 
-        if (surahNumber == -1 || reciterId == -1L) return Result.failure()
+        if (surahNumber == -1 || reciterId == -1L) {
+            return Result.failure(workDataOf(KEY_ERROR to "Invalid surah number or reciter ID"))
+        }
 
         val reciter = repo.getAudioSource(reciterId)
-            ?: return Result.failure()
+            ?: return Result.failure(workDataOf(KEY_ERROR to "Reciter audio source not found"))
 
         val file = repo.surahFile(reciterId, surahNumber)
 
@@ -49,23 +52,33 @@ class SurahDownloadWorker(
             return Result.success(workDataOf(KEY_FILE_PATH to file.absolutePath))
         }
 
-        val parentDir = file.parentFile ?: return Result.failure()
+        val parentDir = file.parentFile ?: return Result.failure(workDataOf(KEY_ERROR to "Invalid directory"))
         if (!parentDir.exists()) {
             parentDir.mkdirs()
         }
         val tempFile = File(parentDir, "${file.name}.tmp")
 
         return try {
-            val url = repo.surahUrl(reciter, surahNumber) ?: return Result.failure()
+            val url = repo.surahUrl(reciter, surahNumber)
+                ?: return Result.failure(workDataOf(KEY_ERROR to "Surah audio URL not found"))
             Log.d("DownloadWorkManager", "doWork: $url")
             
             var lastProgress = -1f
+            var lastUpdateTime = 0L
+            try {
+                setProgress(workDataOf(KEY_PROGRESS to 0f))
+            } catch (e: Exception) {
+                Log.w("DownloadWorkManager", "Failed to set initial progress", e)
+            }
+
             val downloadResult = DownloadService.downloadFile(
                 url = url,
                 outputFile = tempFile,
                 onProgress = { progress ->
-                    if (progress - lastProgress >= 0.01f || progress == 1f) {
+                    val currentTime = System.currentTimeMillis()
+                    if ((progress - lastProgress >= 0.01f && currentTime - lastUpdateTime >= 200L) || progress == 1f) {
                         lastProgress = progress
+                        lastUpdateTime = currentTime
                         try {
                             setProgress(workDataOf(KEY_PROGRESS to progress))
                         } catch (e: Exception) {
@@ -93,22 +106,23 @@ class SurahDownloadWorker(
                 if (moved) {
                     Result.success(workDataOf(KEY_FILE_PATH to file.absolutePath))
                 } else {
-                    if (tempFile.exists()) tempFile.delete()
-                    Result.failure()
+                    Result.failure(workDataOf(KEY_ERROR to "Failed to save downloaded file"))
                 }
             } else {
-                Log.e("DownloadWorkManager", "Failed to download", downloadResult.exceptionOrNull())
-                if (tempFile.exists()) tempFile.delete()
-                Result.failure()
+                val exception = downloadResult.exceptionOrNull()
+                Log.e("DownloadWorkManager", "Failed to download", exception)
+                Result.failure(workDataOf(KEY_ERROR to (exception?.message ?: "Download failed")))
             }
         } catch (e: CancellationException) {
             Log.i("DownloadWorkManager", "Worker cancelled")
-            if (tempFile.exists()) tempFile.delete()
             throw e
         } catch (e: Exception) {
             Log.e("DownloadWorkManager", "Error in Worker", e)
-            if (tempFile.exists()) tempFile.delete()
-            Result.failure()
+            Result.failure(workDataOf(KEY_ERROR to (e.message ?: "Unknown worker error")))
+        } finally {
+            if (tempFile.exists()) {
+                tempFile.delete()
+            }
         }
     }
 }

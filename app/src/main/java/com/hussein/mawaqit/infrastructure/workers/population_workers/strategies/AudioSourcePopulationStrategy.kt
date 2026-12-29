@@ -22,8 +22,10 @@ class AudioSourcePopulationStrategy(
 
     override suspend fun execute(onProgress: suspend (Float) -> Unit) {
         try {
+            onProgress(0.1f)
             Log.d(TAG, "Fetching Audio Sources from remote API: ${ApiEndpoints.Assets.AUDIO_SOURCES_URL}")
             val audioSourcesDto: List<AudioSourceDto> = RemoteService.getClient().get(ApiEndpoints.Assets.AUDIO_SOURCES_URL).body()
+            onProgress(0.6f)
 
             val audioSources = audioSourcesDto.map { dto ->
                 AudioSourceEntity(

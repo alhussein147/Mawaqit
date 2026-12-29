@@ -8,4 +8,11 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="splash_screen_background">#FBFBFB</color>
+
+    <!-- Prayer widget (Mawaqit M3 light fallback for API < 31) -->
+    <color name="widget_bg">#FFEBEFE7</color>
+    <color name="widget_title">#FF36693D</color>
+    <color name="widget_text">#FF181D18</color>
+    <color name="widget_progress_bg">#FFDDE5D9</color>
+    <color name="widget_progress_fg">#FF36693D</color>
 </resources>

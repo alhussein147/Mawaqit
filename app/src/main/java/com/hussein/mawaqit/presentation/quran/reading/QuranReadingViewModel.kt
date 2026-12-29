@@ -15,11 +15,11 @@ import com.hussein.mawaqit.infrastructure.connectivity.NetworkObserver
 import com.hussein.mawaqit.infrastructure.media.AyahPlayer
 import com.hussein.mawaqit.infrastructure.settings.QuranReaderPreferences
 import com.hussein.mawaqit.infrastructure.settings.QuranTextAlignment
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -59,91 +59,124 @@ data class QuranReaderScreenState(
     val playingAyah: Int? = null,
     val selectedReciter: AudioSourceEntity? = null,
     val availableReciters: List<AudioSourceEntity> = emptyList(),
-    val isNetworkAvailable: Boolean = true
+    val isNetworkAvailable: Boolean = true,
+)
+
+private data class ReaderPreferencesSnapshot(
+    val fontSize: Float,
+    val textAlignment: QuranTextAlignment,
+    val isNetworkAvailable: Boolean,
+)
+
+private data class RecitationSnapshot(
+    val recitationState: AyahRecitationState,
+    val playingAyah: Int?,
+    val selectedReciter: AudioSourceEntity?,
+    val availableReciters: List<AudioSourceEntity>,
+)
+
+private data class AyahSheetSnapshot(
+    val selectedAyah: Ayah?,
+    val tafsirState: TafsirState,
 )
 
 class QuranReadingViewModel(
     private val recitationRepository: RecitationRepository,
     private val tafsirRepository: TafsirRepository,
     private val quranReaderPreferences: QuranReaderPreferences,
-    private val networkObserver: NetworkObserver,
+    networkObserver: NetworkObserver,
     private val ayahPlayer: AyahPlayer,
-    private val quranDatabaseRepository: QuranDatabaseRepository
+    private val quranDatabaseRepository: QuranDatabaseRepository,
 ) : ViewModel() {
 
-    private val TAG = "ReaderScreenViewModel"
-    
-    private val textAlignment = quranReaderPreferences.quranTextAlignment
-    private val fontSize = quranReaderPreferences.fontSizeFlow
     private val _readerState = MutableStateFlow<QuranReaderUiState>(QuranReaderUiState.Idle)
-    private val networkAvailable = networkObserver.networkAvailableFlow()
-    private val bookmarks = quranDatabaseRepository.getAllBookmarks()
-    
-    private val ayahRecitationState = ayahPlayer.state
-    private val playingAyah = ayahPlayer.playingAyah
     private val _selectedReciter = MutableStateFlow<AudioSourceEntity?>(null)
-    private val _availableReciters = recitationRepository.getAyahReciters()
     private val _tafsirState = MutableStateFlow<TafsirState>(TafsirState.Idle)
     private val _selectedAyah = MutableStateFlow<Ayah?>(null)
 
-    val uiState: StateFlow<QuranReaderScreenState> = combine(
-        textAlignment,
-        fontSize,
-        _readerState,
-        networkAvailable,
-        bookmarks,
-        ayahRecitationState,
-        playingAyah,
+    private val availableReciters = recitationRepository.getAyahReciters()
+    private val bookmarks = quranDatabaseRepository.getAllBookmarks()
+
+    private val preferencesFlow = combine(
+        quranReaderPreferences.fontSizeFlow,
+        quranReaderPreferences.quranTextAlignment,
+        networkObserver.networkAvailableFlow(),
+        ::ReaderPreferencesSnapshot,
+    )
+
+    private val recitationFlow = combine(
+        ayahPlayer.state,
+        ayahPlayer.playingAyah,
         _selectedReciter,
-        _availableReciters,
+        availableReciters,
+        ::RecitationSnapshot,
+    )
+
+    private val ayahSheetFlow = combine(
+        _selectedAyah,
         _tafsirState,
-        _selectedAyah
-    ) { args ->
+        ::AyahSheetSnapshot,
+    )
+
+    val uiState: StateFlow<QuranReaderScreenState> = combine(
+        _readerState,
+        bookmarks,
+        preferencesFlow,
+        recitationFlow,
+        ayahSheetFlow,
+    ) { readerState, bookmarksList, preferences, recitation, ayahSheet ->
         QuranReaderScreenState(
-            textAlignment = args[0] as QuranTextAlignment,
-            fontSize = args[1] as Float,
-            readerState = args[2] as QuranReaderUiState,
-            isNetworkAvailable = args[3] as Boolean,
-            bookmarks = args[4] as List<Bookmark>,
-            recitationState = args[5] as AyahRecitationState,
-            playingAyah = args[6] as Int?,
-            selectedReciter = args[7] as AudioSourceEntity?,
-            availableReciters = args[8] as List<AudioSourceEntity>,
-            tafsirState = args[9] as TafsirState,
-            selectedAyah = args[10] as Ayah?
+            readerState = readerState,
+            fontSize = preferences.fontSize,
+            textAlignment = preferences.textAlignment,
+            bookmarks = bookmarksList,
+            selectedAyah = ayahSheet.selectedAyah,
+            tafsirState = ayahSheet.tafsirState,
+            recitationState = recitation.recitationState,
+            playingAyah = recitation.playingAyah,
+            selectedReciter = recitation.selectedReciter,
+            availableReciters = recitation.availableReciters,
+            isNetworkAvailable = preferences.isNetworkAvailable,
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = QuranReaderScreenState()
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = QuranReaderScreenState(),
     )
 
-    private var loadedSurahIndex = -1
+    private var loadedSurahIndex = UNLOADED_SURAH_INDEX
 
     init {
+        selectDefaultReciterIfNeeded()
+    }
+
+    private fun selectDefaultReciterIfNeeded() {
         viewModelScope.launch {
-            _availableReciters.filter { it.isNotEmpty() }.first().let { list ->
-                if (_selectedReciter.value == null) {
-                    _selectedReciter.value = list.firstOrNull { it.name.contains("ياسر") } ?: list.firstOrNull()
-                }
+            val reciters = availableReciters.first { it.isNotEmpty() }
+            if (_selectedReciter.value == null) {
+                _selectedReciter.value = reciters.firstOrNull {
+                    it.name.contains(DEFAULT_RECITER_KEYWORD)
+                } ?: reciters.firstOrNull()
             }
         }
     }
 
     fun loadSurah(index: Int) {
-        if (loadedSurahIndex == index && _readerState.value is QuranReaderUiState.Success) return
+        if ((loadedSurahIndex == index) && (_readerState.value is QuranReaderUiState.Success)) {
+            return
+        }
+
         viewModelScope.launch {
             _readerState.value = QuranReaderUiState.Loading
-            _readerState.value = try {
-                QuranReaderUiState.Success(quranDatabaseRepository.loadSurah(index))
-                    .also { 
-                        loadedSurahIndex = index
-                        viewModelScope.launch {
-                            quranReaderPreferences.setLastReadSurah(index)
-                        }
-                    }
+            try {
+                val surah = quranDatabaseRepository.loadSurah(index)
+                loadedSurahIndex = index
+                _readerState.value = QuranReaderUiState.Success(surah)
+                quranReaderPreferences.setLastReadSurah(index)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                QuranReaderUiState.Error("Failed to load surah: ${e.message}")
+                _readerState.value = QuranReaderUiState.Error("Failed to load surah: ${e.message}")
             }
         }
     }
@@ -153,7 +186,7 @@ class QuranReadingViewModel(
             quranDatabaseRepository.toggleBookmark(
                 surahName = surahName,
                 surahNumber = surahNumber,
-                ayahNumber = ayahNumber
+                ayahNumber = ayahNumber,
             )
         }
     }
@@ -165,10 +198,10 @@ class QuranReadingViewModel(
             Log.e(TAG, "playAyah: URL is null for reciter ${reciter.name}")
             return
         }
-        Log.d(TAG, "playAyah:$url ")
+        Log.d(TAG, "playAyah: $url")
         ayahPlayer.play(
             url = url,
-            ayahNumber = ayahNumber
+            ayahNumber = ayahNumber,
         )
         updateLastRead(surahNumber, ayahNumber)
     }
@@ -185,12 +218,12 @@ class QuranReadingViewModel(
     fun fetchTafsir(surahIndex: Int, ayah: Ayah) {
         viewModelScope.launch {
             _tafsirState.value = TafsirState.Loading
-            val sourceId = tafsirRepository.selectedTafsirSourceId.first()
-            val tafsir = tafsirRepository.fetchTafsirForAyah(sourceId ?: "mukhtasar", surahIndex, ayah.numberInSurah)
-            if (tafsir != null) {
-                _tafsirState.value = TafsirState.Success(tafsir.text)
+            val sourceId = tafsirRepository.selectedTafsirSourceId.first() ?: DEFAULT_TAFSIR_SOURCE
+            val tafsir = tafsirRepository.fetchTafsirForAyah(sourceId, surahIndex, ayah.numberInSurah)
+            _tafsirState.value = if (tafsir != null) {
+                TafsirState.Success(tafsir.text)
             } else {
-                _tafsirState.value = TafsirState.Error("Failed to fetch tafsir")
+                TafsirState.Error("Failed to fetch tafsir")
             }
         }
     }
@@ -204,7 +237,7 @@ class QuranReadingViewModel(
     fun updateLastRead(surahIndex: Int, ayahIndex: Int) {
         viewModelScope.launch {
             quranReaderPreferences.setLastRead(surahIndex, ayahIndex)
-            Log.d(TAG, "saved last read ayah: ${ayahIndex} surah: $surahIndex")
+            Log.d(TAG, "saved last read ayah: $ayahIndex surah: $surahIndex")
         }
     }
 
@@ -214,8 +247,14 @@ class QuranReadingViewModel(
     }
 
     override fun onCleared() {
-        super.onCleared()
         ayahPlayer.release()
     }
 
+    private companion object {
+        const val TAG = "QuranReadingViewModel"
+        const val DEFAULT_TAFSIR_SOURCE = "mukhtasar"
+        const val DEFAULT_RECITER_KEYWORD = "ياسر"
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+        const val UNLOADED_SURAH_INDEX = -1
+    }
 }

@@ -77,8 +77,24 @@ class GenericPopulationWorker(
             if (strategy.shouldPopulate()) {
                 Log.d(TAG, "Starting population for: ${strategy.name}")
                 setForeground(createForegroundInfo(strategy.name))
+                var lastProgress = -1f
+                var lastUpdateTime = 0L
+                try {
+                    setProgress(workDataOf(KEY_PROGRESS to 0f))
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to set initial progress", e)
+                }
                 strategy.execute { progress ->
-                    setProgress(workDataOf(KEY_PROGRESS to progress))
+                    val now = System.currentTimeMillis()
+                    if ((progress - lastProgress >= 0.01f && now - lastUpdateTime >= 200L) || progress == 1f) {
+                        lastProgress = progress
+                        lastUpdateTime = now
+                        try {
+                            setProgress(workDataOf(KEY_PROGRESS to progress))
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Failed to set progress", e)
+                        }
+                    }
                 }
                 Log.d(TAG, "Population complete for: ${strategy.name}")
                 NotificationUtils.showWorkerCompletionNotification(

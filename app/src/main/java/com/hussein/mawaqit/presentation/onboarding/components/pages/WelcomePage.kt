@@ -10,6 +10,6 @@ fun WelcomePage() {
     PageContent(
         iconRes = OnboardingPage.WELCOME.iconRes,
         title = stringResource(OnboardingPage.WELCOME.titleRes),
-        subtitle = "Stay connected to your daily prayers. We'll need a couple of quick permissions to get you set up."
+        subtitle = OnboardingPage.WELCOME.subtitleRes?.let { stringResource(it) }
     )
 }

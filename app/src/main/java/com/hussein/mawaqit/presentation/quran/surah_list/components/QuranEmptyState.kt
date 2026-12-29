@@ -86,9 +86,8 @@ fun QuranEmptyState(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(20.dp))
 
-            // Selection Rows
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -113,7 +112,7 @@ fun QuranEmptyState(
                 )
             }
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(20.dp))
 
             if (syncStatus.isSyncing) {
                 SyncProgressBanner(
@@ -127,7 +126,7 @@ fun QuranEmptyState(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(64.dp),
-                    shape = MawaqitTheme.appShapes.medium,
+                    shape = MaterialTheme.shapes.extraLarge,
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(com.hussein.mawaqit.R.drawable.ic_download),

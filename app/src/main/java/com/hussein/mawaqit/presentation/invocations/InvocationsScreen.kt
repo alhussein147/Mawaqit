@@ -1,4 +1,4 @@
-package com.hussein.mawaqit.presentation.azkar
+package com.hussein.mawaqit.presentation.invocations
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import com.hussein.mawaqit.R
 import com.hussein.mawaqit.domain.InvocationItem
 import com.hussein.mawaqit.presentation.shared.BackButton
 import com.hussein.mawaqit.presentation.shared.ErrorContent
+import com.hussein.mawaqit.presentation.shared.FastScrollableLayout
 import com.hussein.mawaqit.presentation.shared.LoadingContent
 import com.hussein.mawaqit.ui.theme.MawaqitTheme
 import com.hussein.mawaqit.ui.theme.quranFontFamily
@@ -84,23 +86,33 @@ fun InvocationsScreen(
                     .padding(padding)
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding() + 8.dp,
-                    bottom = padding.calculateBottomPadding() + 32.dp,
-                    start = 16.dp,
-                    end = 16.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                itemsIndexed(
-                    uiState.items,
-                    key = { index, _ -> index }
-                ) { index, invocation ->
-                    InvocationListItem(index = index + 1, invocation = invocation)
+            val lazyListState = rememberLazyListState()
+
+            FastScrollableLayout(
+                lazyListState = lazyListState,
+                indicatorText = { index ->
+                    if (index in uiState.items.indices) "${index + 1}" else null
                 }
-                item { Spacer(Modifier.height(16.dp)) }
+            ) {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = padding.calculateTopPadding() + 8.dp,
+                        bottom = padding.calculateBottomPadding() + 32.dp,
+                        start = 16.dp,
+                        end = 16.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    itemsIndexed(
+                        uiState.items,
+                        key = { index, _ -> index }
+                    ) { index, invocation ->
+                        InvocationListItem(index = index + 1, invocation = invocation)
+                    }
+                    item { Spacer(Modifier.height(16.dp)) }
+                }
             }
         }
     }

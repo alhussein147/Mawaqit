@@ -103,14 +103,13 @@ fun QuranReadingSettingsScreen(
                         )
                         Spacer(Modifier.height(16.dp))
                         Text(
-                            text = stringResource(R.string.basmallah),
+                            text = "﴿قُلۡ هُوَ ٱللَّهُ أَحَدٌ (1) ٱللَّهُ ٱلصَّمَدُ (2) لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ (3) وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ (4)﴾",
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontSize = fontSize.sp,
                                 fontFamily = quranFontFamily,
                                 textAlign = when (textAlignment) {
-                                    QuranTextAlignment.Start -> TextAlign.Start
                                     QuranTextAlignment.Center -> TextAlign.Center
-                                    QuranTextAlignment.End -> TextAlign.End
+                                    QuranTextAlignment.Justify -> TextAlign.Justify
                                 },
                                 textDirection = TextDirection.Rtl,
                                 lineHeight = (fontSize * 1.8).sp
@@ -176,9 +175,8 @@ fun QuranReadingSettingsScreen(
                                         Icon(
                                             imageVector = ImageVector.vectorResource(
                                                 when (alignment) {
-                                                    QuranTextAlignment.Start -> R.drawable.ic_align_end
                                                     QuranTextAlignment.Center -> R.drawable.ic_align_center
-                                                    QuranTextAlignment.End -> R.drawable.ic_align_start
+                                                    QuranTextAlignment.Justify -> R.drawable.ic_justify
                                                 }
                                             ),
                                             contentDescription = alignment.displayName,

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 enum class QuranTextAlignment(val displayName: String) {
-    Start("Start"), Center("Center"), End("End")
+     Center("Center"), Justify("Justify")
 }
 
 val Context.quranDataStore by preferencesDataStore("quran_prefs")
@@ -30,7 +30,7 @@ class QuranReaderPreferences(private val context: Context) {
     val quranTextAlignment: Flow<QuranTextAlignment> = ds.data.map { prefs ->
         prefs[KEY_TEXT_ALIGNMENT]
             ?.let { runCatching { QuranTextAlignment.valueOf(it) }.getOrNull() }
-            ?: QuranTextAlignment.End
+            ?: QuranTextAlignment.Center
     }
 
     val fontSizeFlow: Flow<Float> = ds.data.map { prefs ->

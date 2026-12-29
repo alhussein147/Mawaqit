@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -55,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hussein.mawaqit.data.db.entities.SurahEntity
 import com.hussein.mawaqit.data.db.relations.AyahWithSurah
 import com.hussein.mawaqit.presentation.shared.BackButton
+import com.hussein.mawaqit.presentation.shared.FastScrollableLayout
 import com.hussein.mawaqit.ui.theme.MawaqitTheme
 import com.hussein.mawaqit.ui.theme.quranFontFamily
 import org.koin.androidx.compose.koinViewModel
@@ -185,40 +187,47 @@ fun QuranSearchScreen(
             }
 
             is SearchState.Results -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // ── Surah results ─────────────────────────────────────────
-                    if (s.data.surahs.isNotEmpty()) {
-                        item {
-                            SearchSectionHeader("${s.data.surahs.size} Surah")
-                        }
-                        items(s.data.surahs, key = { "surah_${it.number}" }) { surah ->
-                            SurahSearchRow(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                surah = surah,
-                                onClick = { onSurahSelected(surah.number) }
-                            )
-                        }
-                    }
+                val lazyListState = rememberLazyListState()
 
-                    // ── Ayah results ──────────────────────────────────────────
-                    if (s.data.ayahs.isNotEmpty()) {
-                        item {
-                            SearchSectionHeader("${s.data.ayahs.size} Ayah")
+                FastScrollableLayout(
+                    lazyListState = lazyListState
+                ) {
+                    LazyColumn(
+                        state = lazyListState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                        contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // ── Surah results ─────────────────────────────────────────
+                        if (s.data.surahs.isNotEmpty()) {
+                            item {
+                                SearchSectionHeader("${s.data.surahs.size} Surah")
+                            }
+                            items(s.data.surahs, key = { "surah_${it.number}" }) { surah ->
+                                SurahSearchRow(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    surah = surah,
+                                    onClick = { onSurahSelected(surah.number) }
+                                )
+                            }
                         }
-                        items(
-                            items = s.data.ayahs,
-                            key = { "ayah_${it.surahNumber}_${it.numberInSurah}" }) { ayah ->
-                            AyahSearchRow(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                ayah = ayah,
-                                onClick = { onAyahSelected(ayah.surahNumber, ayah.numberInSurah) }
-                            )
+
+                        // ── Ayah results ──────────────────────────────────────────
+                        if (s.data.ayahs.isNotEmpty()) {
+                            item {
+                                SearchSectionHeader("${s.data.ayahs.size} Ayah")
+                            }
+                            items(
+                                items = s.data.ayahs,
+                                key = { "ayah_${it.surahNumber}_${it.numberInSurah}" }) { ayah ->
+                                AyahSearchRow(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    ayah = ayah,
+                                    onClick = { onAyahSelected(ayah.surahNumber, ayah.numberInSurah) }
+                                )
+                            }
                         }
                     }
                 }

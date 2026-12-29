@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -116,47 +117,55 @@ fun MawaqitTheme(
     content: @Composable () -> Unit
 ) {
     val quranFontFamily by dynamicFontManager.fontFamily.collectAsStateWithLifecycle()
+    val darkTheme = isDarkTheme(appTheme)
+    val colorScheme = resolveColorScheme(appColorScheme, darkTheme)
+    val appShapes = remember { AppShapes() }
 
-    val darkTheme = when (appTheme) {
-        AppTheme.DARK -> true
-        AppTheme.LIGHT -> false
-        AppTheme.SYSTEM -> isSystemInDarkTheme()
-    }
+    UpdateSystemBarAppearance(darkTheme)
 
-    val context = LocalContext.current
-
-    val colorScheme: ColorScheme = when (appColorScheme) {
-        AppColorScheme.DYNAMIC -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Material You — pulls colors from the user's wallpaper
-                if (darkTheme) dynamicDarkColorScheme(context)
-                else dynamicLightColorScheme(context)
-            } else {
-                // Fallback to custom scheme on Android < 12
-                if (darkTheme) greenDarkScheme else greenLightScheme
-            }
-        }
-
-        AppColorScheme.CUSTOM -> {
-            if (darkTheme) greenDarkScheme else greenLightScheme
-        }
-    }
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        val window = LocalActivity.current?.window
-        SideEffect {
-            window?.let {
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            }
-        }
-    }
     CompositionLocalProvider(
-        LocalAppShapes provides AppShapes(),
+        LocalAppShapes provides appShapes,
         LocalQuranFontFamily provides quranFontFamily
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             content = content
         )
+    }
+}
+
+@Composable
+private fun isDarkTheme(appTheme: AppTheme): Boolean = when (appTheme) {
+    AppTheme.DARK -> true
+    AppTheme.LIGHT -> false
+    AppTheme.SYSTEM -> isSystemInDarkTheme()
+}
+
+@Composable
+private fun resolveColorScheme(
+    appColorScheme: AppColorScheme,
+    darkTheme: Boolean
+): ColorScheme {
+    val useDynamicColors = appColorScheme == AppColorScheme.DYNAMIC &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    return if (useDynamicColors) {
+        val context = LocalContext.current
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        if (darkTheme) greenDarkScheme else greenLightScheme
+    }
+}
+
+@Composable
+private fun UpdateSystemBarAppearance(darkTheme: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+
+    val window = LocalActivity.current?.window ?: return
+    SideEffect {
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = !darkTheme
+        controller.isAppearanceLightNavigationBars = !darkTheme
     }
 }

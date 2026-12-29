@@ -8,22 +8,22 @@ import androidx.compose.ui.unit.dp
 @Immutable
 data class ListShapes(
     val topItem: RoundedCornerShape = RoundedCornerShape(
-        topStart = 28.dp,
-        topEnd = 28.dp,
+        topStart = 24.dp,
+        topEnd = 24.dp,
         bottomEnd = 2.dp,
         bottomStart = 2.dp
     ),
     val midItem: RoundedCornerShape = RoundedCornerShape(
-        topStart = 2.dp,
-        topEnd = 2.dp,
-        bottomEnd = 2.dp,
-        bottomStart = 2.dp
+        topStart = 4.dp,
+        topEnd = 4.dp,
+        bottomEnd = 4.dp,
+        bottomStart = 4.dp
     ),
     val bottomItem: RoundedCornerShape = RoundedCornerShape(
         topStart = 2.dp,
         topEnd = 2.dp,
-        bottomEnd = 28.dp,
-        bottomStart = 28.dp
+        bottomEnd = 24.dp,
+        bottomStart = 24.dp
     )
 )
 
