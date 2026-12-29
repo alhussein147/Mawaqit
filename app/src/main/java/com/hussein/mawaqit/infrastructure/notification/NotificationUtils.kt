@@ -12,12 +12,15 @@ import com.hussein.mawaqit.presentation.azan.AzanActivity
 
 object NotificationUtils {
 
+    // normal prayer notifications
     const val PRAYER_NOTIFICATION_CHANNEL_ID = "prayer_notifications"
     const val PRAYERS_NOTIFICATION_CHANNEL_NAME = "Prayer Times"
 
+    // since azan is a full screen notification, it also needs a channel name and id
     const val AZAN_CHANNEL_ID = "azan_player"
     const val AZAN_CHANNEL_NAME = "Azan Player"
 
+    // worker completion and failure stuff
     const val SYNC_CHANNEL_ID = "data_sync"
     const val SYNC_CHANNEL_NAME = "Data Synchronization"
 
@@ -69,20 +72,17 @@ object NotificationUtils {
 
     fun ensureChannelsCreated(context: Context) {
         val manager = context.notificationManager
-
-        // Prayer Channel: Silent notifications with high priority (heads-up)
         val prayerChannel = NotificationChannel(
             PRAYER_NOTIFICATION_CHANNEL_ID,
             PRAYERS_NOTIFICATION_CHANNEL_NAME,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = context.getString(R.string.notification_channel_prayers_description)
-            setSound(null, null)
             enableVibration(true)
+            vibrationPattern = longArrayOf(0, 20, 150, 20)
             lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
         }
-
-        // Azan Channel: High importance for full-screen alarms
+        // azan is still untested
         val azanChannel = NotificationChannel(
             AZAN_CHANNEL_ID,
             AZAN_CHANNEL_NAME,
@@ -107,7 +107,7 @@ object NotificationUtils {
         val othersChannel = NotificationChannel(
             OTHERS_CHANNEL_ID,
             OTHERS_CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_DEFAULT
+            NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = "Channel for various background tasks status"
         }

@@ -27,7 +27,7 @@ import com.hussein.mawaqit.infrastructure.workers.population_workers.strategies.
 import com.hussein.mawaqit.infrastructure.workers.population_workers.strategies.TafsirPopulationStrategy
 import com.hussein.mawaqit.infrastructure.workers.prayer.DailyPrayerWorker
 import com.hussein.mawaqit.infrastructure.workers.prayer.PrayerSchedulerManager
-import com.hussein.mawaqit.presentation.azkar.AzkarViewModel
+import com.hussein.mawaqit.presentation.invocations.AzkarViewModel
 import com.hussein.mawaqit.presentation.home.HomeViewModel
 import com.hussein.mawaqit.presentation.onboarding.OnboardingViewModel
 import com.hussein.mawaqit.presentation.qiblah.QiblahHelper
@@ -144,8 +144,9 @@ val appModule = module {
         OnboardingViewModel(
             locationRepo = get(),
             settingsRepository = get(),
-            locationFetcher = get(),
-            prayerSchedulerManager = get(), networkObserver = get(), get()
+            prayerSchedulerManager = get(),
+            networkObserver = get(),
+            refreshLocationUseCase = get()
         )
     }
     viewModel {

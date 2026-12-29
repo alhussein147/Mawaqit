@@ -133,43 +133,32 @@ fun OnboardingActions(
     primaryButtonEnabled: Boolean = true,
     showBackButton: Boolean = true
 ) {
-    val primaryLabel = when (page) {
-        OnboardingPage.WELCOME -> stringResource(R.string.get_started)
-        OnboardingPage.PERMISSIONS -> stringResource(R.string.continue_)
-        OnboardingPage.OPTIONS -> stringResource(R.string.continue_)
-        OnboardingPage.DONE -> stringResource(R.string.finish)
-    }
-
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(modifier), horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AnimatedVisibility(showBackButton) {
-            TextButton(onClick = onBackClick) { Text("Back") }
+        AnimatedVisibility(visible = showBackButton) {
+            TextButton(onClick = onBackClick) {
+                Text(text = stringResource(R.string.back))
+            }
         }
         Button(
             onClick = onPrimaryClick,
             enabled = primaryButtonEnabled,
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .animateContentSize()
-                .height(56.dp)
-                .weight(if (showBackButton) 0.60f else 1f),
+                .height(56.dp),
             shape = MawaqitTheme.appShapes.large,
         ) {
             Text(
-                primaryLabel,
+                text = stringResource(page.primaryButtonLabelRes),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
         }
-
-
     }
-
-
 }
 
 @Composable

@@ -99,6 +99,19 @@
                 <action android:name="com.hussein.mawaqit.PRAYER_TIME" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".widget.PrayerWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/prayer_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

@@ -88,13 +88,11 @@ fun SurahMediaPlayerBar(
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                // Header Row: Surah Info & Control Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Surah details
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -132,13 +130,6 @@ fun SurahMediaPlayerBar(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1
-                                )
-                                Text(
-                                    text = " • ${surah.nameTransliterated}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             selectedReciter?.let { reciter ->
@@ -194,19 +185,6 @@ fun SurahMediaPlayerBar(
                                     ),
                                     contentDescription = if (playbackState.isPlaying) "Pause" else "Play",
                                     modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-
-                        if (onNext != null && surah.number < 114) {
-                            IconButton(
-                                onClick = onNext,
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.ic_chevron_right),
-                                    contentDescription = "Next Surah",
-                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }

@@ -24,8 +24,10 @@ class TafsirPopulationStrategy(
 
     override suspend fun execute(onProgress: suspend (Float) -> Unit) {
         try {
+            onProgress(0.05f)
             Log.d(TAG, "Fetching Tafsir from remote API: ${source.url}")
             val tafsirs: List<TafsirDto> = RemoteService.getClient().get(source.url).body()
+            onProgress(0.2f)
 
             db.tafsirDao().deleteTafsirBySource(source.id)
 
@@ -45,7 +47,8 @@ class TafsirPopulationStrategy(
                 if (batch.size >= BATCH_SIZE) {
                     db.tafsirDao().insertAll(batch)
                     batch.clear()
-                    onProgress(processed.toFloat() / total)
+                    val progress = 0.2f + 0.8f * (processed.toFloat() / total)
+                    onProgress(progress)
                 }
             }
 

@@ -1,4 +1,4 @@
-package com.hussein.mawaqit.presentation.azkar
+package com.hussein.mawaqit.presentation.invocations
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hussein.mawaqit.R
 import com.hussein.mawaqit.presentation.shared.BackButton
+import com.hussein.mawaqit.presentation.shared.FastScrollableLayout
 import com.hussein.mawaqit.presentation.shared.LoadingContent
 import com.hussein.mawaqit.ui.theme.MawaqitTheme
 import org.koin.androidx.compose.koinViewModel
@@ -98,37 +100,48 @@ fun AzkarCategoriesScreen(
                     .fillMaxSize()
             )
         } else {
-            LazyColumn(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+            val lazyListState = rememberLazyListState()
+
+            FastScrollableLayout(
+                lazyListState = lazyListState,
+                indicatorText = { index ->
+                    val offsetIndex = if (featuredCategories.isNotEmpty()) index - 2 else index - 1
+                    remainingCategories.getOrNull(offsetIndex)?.second
+                }
             ) {
-                if (featuredCategories.isNotEmpty()) {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize()
+                        .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    if (featuredCategories.isNotEmpty()) {
+                        item {
+                            FeaturedAzkarSection(
+                                categories = featuredCategories,
+                                onCategorySelected = onCategorySelected
+                            )
+                        }
+                    }
+                    
                     item {
-                        FeaturedAzkarSection(
-                            categories = featuredCategories,
-                            onCategorySelected = onCategorySelected
+                        Text(
+                            text = "All Azkar",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(vertical = 8.dp)
                         )
                     }
-                }
-                
-                item {
-                    Text(
-                        text = "All Azkar",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
-                
-                items(remainingCategories, key = { it.first }) { (id, title) ->
-                    CategoryListItem(
-                        title = title,
-                        onClick = { onCategorySelected(id) }
-                    )
+                    
+                    items(remainingCategories, key = { it.first }) { (id, title) ->
+                        CategoryListItem(
+                            title = title,
+                            onClick = { onCategorySelected(id) }
+                        )
+                    }
                 }
             }
         }

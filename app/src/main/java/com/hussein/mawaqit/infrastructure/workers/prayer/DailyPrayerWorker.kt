@@ -10,6 +10,7 @@ import com.hussein.mawaqit.infrastructure.alarm_manager.PrayerAlarmManager
 import com.hussein.mawaqit.infrastructure.notification.NotificationUtils
 import com.hussein.mawaqit.infrastructure.settings.NotificationSound
 import com.hussein.mawaqit.infrastructure.settings.SettingsRepository
+import com.hussein.mawaqit.widget.PrayerWidget
 import kotlinx.coroutines.flow.first
 import org.koin.java.KoinJavaComponent.inject
 import kotlin.time.ExperimentalTime
@@ -49,6 +50,8 @@ class DailyPrayerWorker(
                 return Result.failure()
             }
 
+            // Refresh home screen widget regardless of notification preferences
+            PrayerWidget.requestUpdate(applicationContext)
 
             // Both notification channels are blocked by the user —
             // nothing to schedule, but this is a valid user preference not a failure

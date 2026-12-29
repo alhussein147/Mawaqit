@@ -3,6 +3,7 @@ package com.hussein.mawaqit.presentation.onboarding.components.pages
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,42 +75,94 @@ fun PermissionsPage(
 
         Spacer(Modifier.height(32.dp))
 
-        PermissionItem(
-            title = stringResource(R.string.onboarding_location_title),
-            description = stringResource(R.string.onboarding_location_description),
-            iconRes = R.drawable.ic_location,
-            state = locationState,
-            onClick = onLocationClick,
-            isLoading = isLoadingLocation
-        )
-
-        PermissionItem(
-            title = stringResource(R.string.onboarding_notification_title),
-            description = stringResource(R.string.onboarding_notification_description),
-            iconRes = R.drawable.ic_bell,
-            state = notificationState,
-            onClick = onNotificationClick
-        )
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             PermissionItem(
-                title = stringResource(R.string.onboarding_exact_alarm_title),
-                description = stringResource(R.string.onboarding_exact_alarm_description),
-                iconRes = R.drawable.ic_alarm,
-                state = exactAlarmState,
-                onClick = onExactAlarmClick
+                title = stringResource(R.string.onboarding_location_title),
+                description = stringResource(R.string.onboarding_location_description),
+                iconRes = R.drawable.ic_location,
+                state = locationState,
+                onClick = onLocationClick,
+                isLoading = isLoadingLocation
+            )
+
+            PermissionItem(
+                title = stringResource(R.string.onboarding_notification_title),
+                description = stringResource(R.string.onboarding_notification_description),
+                iconRes = R.drawable.ic_bell,
+                state = notificationState,
+                onClick = onNotificationClick
+            )
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PermissionItem(
+                    title = stringResource(R.string.onboarding_exact_alarm_title),
+                    description = stringResource(R.string.onboarding_exact_alarm_description),
+                    iconRes = R.drawable.ic_alarm,
+                    state = exactAlarmState,
+                    onClick = onExactAlarmClick
+                )
+            }
+
+            PermissionItem(
+                title = stringResource(R.string.onboarding_battery_optimization_title),
+                description = stringResource(R.string.onboarding_battery_optimization_description),
+                iconRes = R.drawable.ic_battery,
+                state = batteryOptimizationState,
+                onClick = onBatteryClick
             )
         }
 
-        PermissionItem(
-            title = stringResource(R.string.onboarding_battery_optimization_title),
-            description = stringResource(R.string.onboarding_battery_optimization_description),
-            iconRes = R.drawable.ic_battery,
-            state = batteryOptimizationState,
-            onClick = onBatteryClick
-        )
-        
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+private data class PermissionItemStyle(
+    val containerColor: Color,
+    val iconContainerColor: Color,
+    val iconTint: Color,
+    val titleColor: Color,
+    val trailingTint: Color,
+    val leadingIconRes: Int,
+    val trailingIconRes: Int
+)
+
+@Composable
+private fun rememberPermissionItemStyle(
+    state: PermissionState,
+    defaultIconRes: Int
+): PermissionItemStyle {
+    val colorScheme = MaterialTheme.colorScheme
+    return when {
+        state.isGranted -> PermissionItemStyle(
+            containerColor = colorScheme.primaryContainer.copy(alpha = 0.4f),
+            iconContainerColor = colorScheme.primary,
+            iconTint = colorScheme.onPrimary,
+            titleColor = colorScheme.primary,
+            trailingTint = colorScheme.primary.copy(alpha = 0.6f),
+            leadingIconRes = R.drawable.ic_check,
+            trailingIconRes = R.drawable.ic_chevron_right
+        )
+        state.isDenied || state.isPermanentlyDenied -> PermissionItemStyle(
+            containerColor = colorScheme.errorContainer.copy(alpha = 0.2f),
+            iconContainerColor = colorScheme.error,
+            iconTint = colorScheme.onPrimary,
+            titleColor = colorScheme.error,
+            trailingTint = colorScheme.error.copy(alpha = 0.6f),
+            leadingIconRes = R.drawable.ic_error,
+            trailingIconRes = R.drawable.ic_close
+        )
+        else -> PermissionItemStyle(
+            containerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            iconContainerColor = colorScheme.primary.copy(alpha = 0.1f),
+            iconTint = colorScheme.primary,
+            titleColor = colorScheme.onSurface,
+            trailingTint = colorScheme.primary.copy(alpha = 0.6f),
+            leadingIconRes = defaultIconRes,
+            trailingIconRes = R.drawable.ic_chevron_right
+        )
     }
 }
 
@@ -121,20 +175,14 @@ private fun PermissionItem(
     onClick: () -> Unit,
     isLoading: Boolean = false
 ) {
-    val isGranted = state.isGranted
-    val isDenied = state.isDenied
+    val style = rememberPermissionItemStyle(state = state, defaultIconRes = iconRes)
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
             .clip(MawaqitTheme.appShapes.medium)
-            .clickable(enabled = !isGranted && !isLoading) { onClick() },
-        color = when {
-            isGranted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-            isDenied -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)
-            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        },
+            .clickable(enabled = !state.isGranted && !isLoading, onClick = onClick),
+        color = style.containerColor,
         shape = MawaqitTheme.appShapes.medium
     ) {
         Row(
@@ -145,13 +193,7 @@ private fun PermissionItem(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(
-                        when {
-                            isGranted -> MaterialTheme.colorScheme.primary
-                            isDenied -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                        }
-                    ),
+                    .background(style.iconContainerColor),
                 contentAlignment = Alignment.Center
             ) {
                 if (isLoading) {
@@ -162,18 +204,9 @@ private fun PermissionItem(
                     )
                 } else {
                     Icon(
-                        painter = painterResource(
-                            when {
-                                isGranted -> R.drawable.ic_check
-                                isDenied -> R.drawable.ic_error
-                                else -> iconRes
-                            }
-                        ),
+                        painter = painterResource(style.leadingIconRes),
                         contentDescription = null,
-                        tint = when {
-                            isGranted || isDenied -> MaterialTheme.colorScheme.onPrimary
-                            else -> MaterialTheme.colorScheme.primary
-                        },
+                        tint = style.iconTint,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -186,11 +219,7 @@ private fun PermissionItem(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = when {
-                        isGranted -> MaterialTheme.colorScheme.primary
-                        isDenied -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
+                    color = style.titleColor
                 )
                 Text(
                     text = description,
@@ -200,13 +229,12 @@ private fun PermissionItem(
                 )
             }
 
-            if (!isGranted && !isLoading) {
+            if (!state.isGranted && !isLoading) {
                 Icon(
-                    painter = painterResource(if (isDenied) R.drawable.ic_close else R.drawable.ic_chevron_right),
+                    painter = painterResource(style.trailingIconRes),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = if (isDenied) MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
-                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                    tint = style.trailingTint
                 )
             }
         }

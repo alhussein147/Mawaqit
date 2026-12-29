@@ -65,6 +65,7 @@ import com.hussein.mawaqit.presentation.shared.RootScreenWrapper
 import com.hussein.mawaqit.presentation.shared.SettingNavigationRow
 import com.hussein.mawaqit.presentation.shared.SettingPickerRow
 import com.hussein.mawaqit.presentation.shared.SettingSectionHeader
+import com.hussein.mawaqit.presentation.util.displayName
 import com.hussein.mawaqit.presentation.util.hasLocationPermission
 import com.hussein.mawaqit.presentation.util.isLocationPermanentlyDenied
 import com.hussein.mawaqit.presentation.util.openAppSettings
@@ -484,22 +485,6 @@ private sealed interface LocationAction {
     data object ShowGpsDialog : LocationAction
     data object ShowRationaleDialog : LocationAction
     data object ShowSettingsDialog : LocationAction
-}
-
-
-private fun CalculationMethod.displayName(): String = when (this) {
-    CalculationMethod.MUSLIM_WORLD_LEAGUE -> "Muslim World League"
-    CalculationMethod.EGYPTIAN -> "Egyptian"
-    CalculationMethod.KARACHI -> "Karachi"
-    CalculationMethod.UMM_AL_QURA -> "Umm Al-Qura"
-    CalculationMethod.DUBAI -> "Dubai"
-    CalculationMethod.MOON_SIGHTING_COMMITTEE -> "Moon Sighting Committee"
-    CalculationMethod.NORTH_AMERICA -> "North America (ISNA)"
-    CalculationMethod.KUWAIT -> "Kuwait"
-    CalculationMethod.QATAR -> "Qatar"
-    CalculationMethod.SINGAPORE -> "Singapore"
-    CalculationMethod.TURKEY -> "Turkey"
-    CalculationMethod.OTHER -> ""
 }
 
 

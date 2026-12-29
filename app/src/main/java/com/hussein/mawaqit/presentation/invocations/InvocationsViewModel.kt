@@ -1,4 +1,4 @@
-package com.hussein.mawaqit.presentation.azkar
+package com.hussein.mawaqit.presentation.invocations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

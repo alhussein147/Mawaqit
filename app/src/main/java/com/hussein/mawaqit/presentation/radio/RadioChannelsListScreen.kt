@@ -1,5 +1,6 @@
 package com.hussein.mawaqit.presentation.radio
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -53,6 +55,7 @@ import com.hussein.mawaqit.R
 import com.hussein.mawaqit.data.db.entities.AudioSourceEntity
 import com.hussein.mawaqit.infrastructure.services.PlaybackSource
 import com.hussein.mawaqit.presentation.shared.BackButton
+import com.hussein.mawaqit.presentation.shared.FastScrollableLayout
 import com.hussein.mawaqit.presentation.shared.SyncStatus
 import com.hussein.mawaqit.presentation.util.GlobalPlayerViewModel
 import com.hussein.mawaqit.ui.theme.MawaqitTheme
@@ -118,34 +121,44 @@ fun RadioChannelListScreen(
                 modifier = Modifier.padding(padding)
             )
         } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(radioUiState.channels, key = { it.id }) { channel ->
-                    val isSelected = channel.radioStreamUrl == activeRadioUrl
-                    val isPlaying = isSelected && playbackState.isPlaying
-                    val isBuffering = isSelected && playbackState.isBuffering
+            val lazyListState = rememberLazyListState()
 
-                    RadioChannelRow(
-                        channel = channel,
-                        isSelected = isSelected,
-                        isPlaying = isPlaying,
-                        isBuffering = isBuffering,
-                        onPlayPause = {
-                            val streamUrl = channel.radioStreamUrl ?: return@RadioChannelRow
-                            when {
-                                isPlaying || isSelected -> globalPlayerViewModel.togglePlayPause()
-                                else -> globalPlayerViewModel.playRadio(
-                                    stationUrl = streamUrl,
-                                    title = channel.name
-                                )
+            FastScrollableLayout(
+                lazyListState = lazyListState,
+                indicatorText = { index ->
+                    radioUiState.channels.getOrNull(index)?.name
+                }
+            ) {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(radioUiState.channels, key = { it.id }) { channel ->
+                        val isSelected = channel.radioStreamUrl == activeRadioUrl
+                        val isPlaying = isSelected && playbackState.isPlaying
+                        val isBuffering = isSelected && playbackState.isBuffering
+
+                        RadioChannelRow(
+                            channel = channel,
+                            isSelected = isSelected,
+                            isPlaying = isPlaying,
+                            isBuffering = isBuffering,
+                            onPlayPause = {
+                                val streamUrl = channel.radioStreamUrl ?: return@RadioChannelRow
+                                when {
+                                    isPlaying || isSelected -> globalPlayerViewModel.togglePlayPause()
+                                    else -> globalPlayerViewModel.playRadio(
+                                        stationUrl = streamUrl,
+                                        title = channel.name
+                                    )
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -295,19 +308,9 @@ private fun RadioChannelRow(
     isBuffering: Boolean,
     onPlayPause: () -> Unit
 ) {
-    ElevatedCard(
+    Card(
         onClick = onPlayPause,
-        shape = MawaqitTheme.appShapes.large,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            }
-        ),
-        elevation = CardDefaults.elevatedCardElevation(
-            defaultElevation = if (isSelected) 4.dp else 1.dp
-        ),
+        shape = RoundedCornerShape(animateDpAsState(targetValue = if (isSelected) 28.dp else 16.dp).value),
         modifier = Modifier.fillMaxWidth()
     ) {
         ListItem(
@@ -344,10 +347,7 @@ private fun RadioChannelRow(
                             trackColor = MaterialTheme.colorScheme.primaryContainer
                         )
                     }
-                    IconButton(
-                        onClick = onPlayPause,
-                        colors = if (isSelected) IconButtonDefaults.filledTonalIconButtonColors() else IconButtonDefaults.iconButtonColors()
-                    ) {
+                    IconButton(onClick = onPlayPause) {
                         Icon(
                             imageVector = ImageVector.vectorResource(
                                 when {
